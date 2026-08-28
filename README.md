@@ -13,7 +13,9 @@ This is a deliberately simple version:
   variants so it doesn't sound like a machine-gunned loop.
 - Different, slightly tuned sounds for regular keys, Space, Return, Backspace,
   and modifier keys (Shift/Command/Option/Control/Caps Lock/Fn).
-- Three sound styles: **Soft**, **Clicky**, **Thocky (Deep)**.
+- Three sound styles: **Simple** (default — a quiet, minimal tap), **Clicky**
+  (crisp click), and **Mechanical Keyboard** (a real switch-style "tick" +
+  "thock", modeled as two layered, independently-decaying sounds).
 - Volume presets (25/50/75/100%).
 - One-click Enable/Disable toggle.
 
@@ -34,7 +36,7 @@ Sources/Klack/
   KeyTapMonitor.swift         Global key-down listener (CGEvent tap)
   KeySoundCategory.swift       Maps key codes -> sound category
   SoundEngine.swift             Synthesizes and plays click sounds
-  SoundStyle.swift                Sound style presets (Soft/Clicky/Thocky)
+  SoundStyle.swift                Sound style presets (Simple/Clicky/Mechanical)
   StatusBarController.swift  Menu bar icon + menu (toggle, style, volume, quit)
 Resources/Info.plist       App bundle Info.plist (LSUIElement = menu bar app)
 Scripts/build_app.sh       Builds a release binary and packages it as Klack.app
@@ -73,7 +75,8 @@ in the menu bar.
   Accessibility permission is required.
 - `SoundEngine` uses `AVAudioEngine` with a small pool of `AVAudioPlayerNode`
   voices so overlapping fast typing doesn't cut sounds off. Each click is a
-  procedurally generated `AVAudioPCMBuffer` (noise + tone, exponential decay),
+  procedurally generated `AVAudioPCMBuffer` (a filtered-noise "tick" transient
+  layered with a decaying tonal "body"),
   parameterized per `SoundStyle` and `KeySoundCategory`.
 - `StatusBarController` renders the `NSStatusItem` and its menu.
 
