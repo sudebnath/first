@@ -102,20 +102,21 @@ Accessibility permission, not the audio code:
 
 - Check System Settings > Sound > Output — right device selected, not muted.
 - Run `swift run` from Terminal instead of the packaged app, and watch the
-  terminal output — `SoundEngine` logs `Klack: failed to start audio engine: ...`
-  if `AVAudioEngine` couldn't start, which is otherwise invisible in a
-  menu-bar-only app.
+  terminal output — `SoundEngine` logs `Klack: failed to create NSSound...`
+  or `Klack: NSSound failed to play...` if sound creation/playback itself is
+  failing, which is otherwise invisible in a menu-bar-only app.
 
 ## How it works
 
 - `KeyTapMonitor` creates a Quartz **event tap** (`CGEvent.tapCreate`) in
   listen-only mode to observe `keyDown` events system-wide, which is why
   Accessibility permission is required.
-- `SoundEngine` uses `AVAudioEngine` with a small pool of `AVAudioPlayerNode`
-  voices so overlapping fast typing doesn't cut sounds off. Each click is a
-  procedurally generated `AVAudioPCMBuffer` (a filtered-noise "tick" transient
-  layered with a decaying tonal "body"),
-  parameterized per `SoundStyle` and `KeySoundCategory`.
+- `SoundEngine` renders each click as raw 16-bit PCM samples (a filtered-noise
+  "tick" transient layered with a decaying tonal "body", parameterized per
+  `SoundStyle` and `KeySoundCategory`), wraps them in a minimal in-memory WAV
+  header, and plays them with `NSSound` — a small pool of pre-rendered
+  `NSSound` instances per key category so overlapping fast typing doesn't cut
+  sounds off.
 - `StatusBarController` renders the `NSStatusItem` and its menu.
 
 ## Limitations (it's the "simple" edition)
