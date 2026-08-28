@@ -68,6 +68,44 @@ Security > Accessibility). The app has no Dock icon or menu bar quit
 shortcut other than the one in its own menu — look for the keyboard icon
 in the menu bar.
 
+## Troubleshooting: no sound at all
+
+If clicks played before but stopped after a rebuild, it's almost always
+Accessibility permission, not the audio code:
+
+1. **Launch it and wait ~1 second.** On launch Klack plays one click on its
+   own, independent of key monitoring. If you hear *that* but nothing while
+   typing, the audio path is fine and the key tap isn't receiving events
+   (permission issue, below). If you hear *nothing at all*, check your Mac's
+   output device/volume first, then see "Still nothing" below.
+2. **Check the menu.** Click the keyboard icon in the menu bar — is
+   "Enabled" checked?
+3. **Check Accessibility permission**: System Settings > Privacy & Security
+   > Accessibility. Rebuilding an unsigned binary can make macOS silently
+   drop this grant even though Klack still shows up (possibly still
+   checked) in the list. Toggle it off, quit Klack (`killall Klack`), toggle
+   it back on, and relaunch. If Klack isn't there at all, launch it once and
+   wait for the system prompt.
+4. If a rebuild keeps resetting the permission, either re-approve it after
+   every build, or give Klack a stable signing identity so macOS treats
+   every build as the same app:
+   ```
+   # One-time setup: Keychain Access > Certificate Assistant > Create a
+   # Certificate... > name it "Klack", Identity Type: Self Signed Root,
+   # Certificate Type: Code Signing.
+   ```
+   `Scripts/build_app.sh` automatically signs with a certificate named
+   "Klack" if one exists in your keychain; otherwise it falls back to
+   ad-hoc signing (which still needs periodic re-approval).
+
+### Still nothing (including the launch click)
+
+- Check System Settings > Sound > Output — right device selected, not muted.
+- Run `swift run` from Terminal instead of the packaged app, and watch the
+  terminal output — `SoundEngine` logs `Klack: failed to start audio engine: ...`
+  if `AVAudioEngine` couldn't start, which is otherwise invisible in a
+  menu-bar-only app.
+
 ## How it works
 
 - `KeyTapMonitor` creates a Quartz **event tap** (`CGEvent.tapCreate`) in
@@ -82,8 +120,10 @@ in the menu bar.
 
 ## Limitations (it's the "simple" edition)
 
-- No custom/imported sound packs, no per-app rules, no launch-at-login toggle,
-  no code signing/notarization — you're building and running it locally.
+- No custom/imported sound packs, no per-app rules, no launch-at-login
+  toggle, no notarization — you're building and running it locally (the
+  build script does ad-hoc or self-signed local code signing, just enough
+  for Accessibility permission to work).
 - Sounds are synthesized, not sampled from a real mechanical keyboard, so
   they're an approximation rather than a faithful recreation of any specific
   switch.

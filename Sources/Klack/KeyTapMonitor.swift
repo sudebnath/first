@@ -29,8 +29,12 @@ final class KeyTapMonitor {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    func start() {
-        guard eventTap == nil else { return }
+    /// Attempts to create the global event tap. Returns false if it could
+    /// not be created (almost always a missing/stale Accessibility grant),
+    /// so the caller can surface that to the user instead of failing silently.
+    @discardableResult
+    func start() -> Bool {
+        guard eventTap == nil else { return true }
 
         let eventMask: CGEventMask = 1 << CGEventType.keyDown.rawValue
         let refcon = Unmanaged.passUnretained(self).toOpaque()
@@ -50,7 +54,7 @@ final class KeyTapMonitor {
             userInfo: refcon
         ) else {
             NSLog("Klack: could not create event tap. Is Accessibility access granted?")
-            return
+            return false
         }
 
         eventTap = tap
@@ -58,6 +62,7 @@ final class KeyTapMonitor {
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
+        return true
     }
 
     func stop() {
